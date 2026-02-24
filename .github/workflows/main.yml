@@ -1,0 +1,154 @@
+name: Build Mohit Calculator
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create Functional Calculator Project
+        run: |
+          mkdir -p app/src/main/java/com/mohit/calc
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+
+          # 1. Java Logic (Calculations)
+          cat > app/src/main/java/com/mohit/calc/MainActivity.java << 'JAVA'
+          package com.mohit.calc;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.widget.Button;
+          import android.widget.EditText;
+
+          public class MainActivity extends Activity {
+              EditText display;
+              double firstValue = 0;
+              String operator = "";
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  setContentView(R.layout.activity_main);
+                  display = findViewById(R.id.display);
+              }
+
+              public void onNumberClick(View v) {
+                  Button b = (Button) v;
+                  display.append(b.getText().toString());
+              }
+
+              public void onOperatorClick(View v) {
+                  Button b = (Button) v;
+                  firstValue = Double.parseDouble(display.getText().toString());
+                  operator = b.getText().toString();
+                  display.setText("");
+              }
+
+              public void onEqualClick(View v) {
+                  double secondValue = Double.parseDouble(display.getText().toString());
+                  double result = 0;
+                  if (operator.equals("+")) result = firstValue + secondValue;
+                  if (operator.equals("-")) result = firstValue - secondValue;
+                  display.setText(String.valueOf(result));
+              }
+          }
+          JAVA
+
+          # 2. UI Layout (Buttons and Display)
+          cat > app/src/main/res/layout/activity_main.xml << 'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="16dp"
+              android:background="#121212">
+              
+              <EditText android:id="@+id/display"
+                  android:layout_width="match_parent"
+                  android:layout_height="100dp"
+                  android:textSize="45sp"
+                  android:textColor="#FFFFFF"
+                  android:gravity="right"
+                  android:background="#1E1E1E"
+                  android:hint="0" />
+
+              <GridLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:columnCount="4"
+                  android:layout_marginTop="20dp">
+                  
+                  <Button android:text="7" onClick="onNumberClick" />
+                  <Button android:text="8" onClick="onNumberClick" />
+                  <Button android:text="9" onClick="onNumberClick" />
+                  <Button android:text="+" onClick="onOperatorClick" />
+                  
+                  <Button android:text="4" onClick="onNumberClick" />
+                  <Button android:text="5" onClick="onNumberClick" />
+                  <Button android:text="6" onClick="onNumberClick" />
+                  <Button android:text="-" onClick="onOperatorClick" />
+
+                  <Button android:text="1" onClick="onNumberClick" />
+                  <Button android:text="2" onClick="onNumberClick" />
+                  <Button android:text="3" onClick="onNumberClick" />
+                  <Button android:text="=" onClick="onEqualClick" android:layout_rowSpan="2" android:layout_gravity="fill" />
+                  
+                  <Button android:text="0" onClick="onNumberClick" android:layout_columnSpan="3" android:layout_gravity="fill" />
+              </GridLayout>
+          </LinearLayout>
+          XML
+
+          # 3. Android Settings & Manifest
+          cat > app/src/main/AndroidManifest.xml << 'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mohit.calc">
+              <application android:label="Mohit Calculator" android:theme="@android:style/Theme.Material.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          XML
+
+          cat > build.gradle << 'GRADLE'
+          plugins { id 'com.android.application' version '8.2.2' apply false }
+          GRADLE
+
+          cat > app/build.gradle << 'GRADLE'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.mohit.calc'
+              compileSdk 35
+              defaultConfig { applicationId "com.mohit.calc"; minSdk 21; targetSdk 35; versionCode 1; versionName "1.0" }
+          }
+          GRADLE
+
+          cat > settings.gradle << 'GRADLE'
+          rootProject.name = "MohitCalc"
+          include ':app'
+          GRADLE
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Functional APK
+        run: |
+          gradle assembleDebug --no-daemon
+
+      - name: Upload Finished APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mohit-Calculator-Final
+          path: app/build/outputs/apk/debug/*.apk
